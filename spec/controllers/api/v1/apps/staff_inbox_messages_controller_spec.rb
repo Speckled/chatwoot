@@ -47,6 +47,17 @@ RSpec.describe 'AI Brain internal staff inbox API', type: :request do
     expect(body['duplicate']).to be(false)
   end
 
+  it 'does not take a conversation of the inbox that names the person without the staff audience as theirs' do
+    inbox = Conversation.find(post_message(user: other_agent)['chatwootConversationId']).inbox
+    forged = create(:conversation, account: account, inbox: inbox, additional_attributes: { 'ai_brain_staff_user_id' => agent.id })
+
+    conversation = Conversation.find(post_message['chatwootConversationId'])
+
+    expect(conversation).not_to eq(forged)
+    expect(conversation).to be_ai_brain_own_staff_conversation(agent)
+    expect(forged.messages).to be_empty
+  end
+
   it 'uses the same inbox for everyone in the account, and one conversation per person' do
     first = post_message
     second = post_message

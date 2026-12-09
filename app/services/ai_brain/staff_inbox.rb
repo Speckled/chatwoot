@@ -55,8 +55,10 @@ class AiBrain::StaffInbox
     find_conversation(user) || @account.with_lock { find_conversation(user) || create_conversation(user) }
   end
 
+  # Staff audience and internal inbox both required, as every check of a person's own conversation: a conversation of the
+  # inbox that only names the person is not theirs.
   def find_conversation(user)
-    inbox.conversations.where("additional_attributes->>'#{AiBrainStaffConversation::STAFF_USER_KEY}' = ?", user.id.to_s).order(:id).first
+    inbox.conversations.ai_brain_own_staff(user).order(:id).first
   end
 
   def create_conversation(user)
