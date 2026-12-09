@@ -366,4 +366,47 @@ describe ActionCableListener do
       listener.conversation_mentioned(event)
     end
   end
+
+  describe "a staff member's conversation with the assistant in the internal staff inbox" do
+    let(:staff_inbox) { create(:channel_api, account: account, webhook_url: nil, additional_attributes: { 'ai_brain_staff_inbox' => true }).inbox }
+    let(:other_agent) { create(:user, account: account, role: :agent) }
+    let!(:own) do
+      create(:conversation, account: account, inbox: staff_inbox,
+                            additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => agent.id })
+    end
+
+    before do
+      create(:inbox_member, inbox: staff_inbox, user: agent)
+      create(:inbox_member, inbox: staff_inbox, user: other_agent)
+    end
+
+    it 'reaches the person and the administrators, and no other agent of the inbox' do
+      event = Events::Base.new(:'conversation.read', Time.zone.now, conversation: own)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token),
+        'conversation.read',
+        own.push_event_data.merge(account_id: account.id)
+      )
+
+      listener.conversation_read(event)
+    end
+
+    it 'sends a message in it to the person and the administrators, and to no other agent' do
+      message = create(:message, account: account, inbox: staff_inbox, conversation: own, message_type: :outgoing)
+      event = Events::Base.new(:'message.created', Time.zone.now, message: message)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        a_collection_including(agent.pubsub_token, admin.pubsub_token).and(satisfy { |tokens| tokens.exclude?(other_agent.pubsub_token) }),
+        'message.created', anything
+      )
+
+      listener.message_created(event)
+    end
+
+    it 'tells the person they were mentioned in it, and not another agent' do
+      expect(ActionCableBroadcastJob).to receive(:perform_later).once.with([agent.pubsub_token], 'conversation.mentioned', anything)
+
+      listener.conversation_mentioned(Events::Base.new(:'conversation.mentioned', Time.zone.now, conversation: own, user: agent))
+      listener.conversation_mentioned(Events::Base.new(:'conversation.mentioned', Time.zone.now, conversation: own, user: other_agent))
+    end
+  end
 end

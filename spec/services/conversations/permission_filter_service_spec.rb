@@ -82,6 +82,35 @@ RSpec.describe Conversations::PermissionFilterService do
           expect(result).not_to include(staff_conversation)
         end
       end
+
+      context 'with conversations with the assistant in the internal staff inbox' do
+        let(:staff_inbox) do
+          create(:channel_api, account: account, webhook_url: nil, additional_attributes: { 'ai_brain_staff_inbox' => true }).inbox
+        end
+        let(:other_agent) { create(:user, account: account, role: :agent) }
+        let!(:own) do
+          create(:conversation, account: account, inbox: staff_inbox,
+                                additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => agent.id })
+        end
+        let!(:others) do
+          create(:conversation, account: account, inbox: staff_inbox,
+                                additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => other_agent.id })
+        end
+
+        before do
+          create(:inbox_member, user: agent, inbox: staff_inbox)
+          create(:inbox_member, user: other_agent, inbox: staff_inbox)
+        end
+
+        it "shows an agent their own and nobody else's, and administrators all of them" do
+          [false, true].each do |hint|
+            result = described_class.new(account.conversations, agent, account, plan_hint_selective_filter: hint).perform
+            expect(result).to include(conversation, own)
+            expect(result).not_to include(others, staff_conversation)
+          end
+          expect(described_class.new(account.conversations, admin, account).perform).to include(own, others, staff_conversation)
+        end
+      end
     end
   end
 end

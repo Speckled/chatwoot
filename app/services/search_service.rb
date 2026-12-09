@@ -26,11 +26,14 @@ class SearchService
     @accessable_inbox_ids ||= @current_user.assigned_inboxes.pluck(:id)
   end
 
-  # Conversations the AI Brain started to message staff are for administrators only.
+  # Conversations the AI Brain started to message staff are for administrators only, except an agent's own conversation
+  # with the assistant in the internal staff inbox.
   def hidden_conversation_ids
     return [] if account_user&.administrator?
 
-    @hidden_conversation_ids ||= current_account.conversations.ai_brain_staff.pluck(:id)
+    @hidden_conversation_ids ||= current_account.conversations.ai_brain_staff
+                                                .where.not(id: current_account.conversations.ai_brain_own_staff(current_user))
+                                                .pluck(:id)
   end
 
   def search_query

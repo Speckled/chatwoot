@@ -82,5 +82,27 @@ RSpec.describe ConversationPolicy, type: :policy do
         expect(subject).not_to permit(agent_context, staff_conversation)
       end
     end
+
+    context 'with conversations with the assistant in the internal staff inbox' do
+      let(:staff_inbox) { create(:channel_api, account: account, webhook_url: nil, additional_attributes: { 'ai_brain_staff_inbox' => true }).inbox }
+      let(:other_agent) { create(:user, account: account, role: :agent) }
+      let(:own) do
+        create(:conversation, account: account, inbox: staff_inbox,
+                              additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => agent.id })
+      end
+      let(:others) do
+        create(:conversation, account: account, inbox: staff_inbox,
+                              additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => other_agent.id })
+      end
+
+      before { create(:inbox_member, user: agent, inbox: staff_inbox) }
+
+      it "lets an agent open their own and not someone else's, and administrators any" do
+        expect(subject).to permit(agent_context, own)
+        expect(subject).not_to permit(agent_context, others)
+        expect(subject).to permit(administrator_context, own)
+        expect(subject).to permit(administrator_context, others)
+      end
+    end
   end
 end

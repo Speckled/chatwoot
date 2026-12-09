@@ -7,9 +7,11 @@ class ConversationPolicy < ApplicationPolicy
     administrator?
   end
 
-  # Conversations the AI Brain started to message staff are for administrators only.
+  # Conversations the AI Brain started to message staff are for administrators only, except an agent's own conversation
+  # with the assistant in the internal staff inbox.
   def show?
-    administrator? || agent_bot? || (agent_can_view_conversation? && !record.ai_brain_staff?)
+    administrator? || agent_bot? ||
+      (agent_can_view_conversation? && (!record.ai_brain_staff? || record.ai_brain_own_staff_conversation?(user)))
   end
 
   private

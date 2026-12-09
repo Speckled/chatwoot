@@ -182,5 +182,30 @@ describe NotificationBuilder do
         end.to change { admin.notifications.count }.by(1)
       end
     end
+
+    context "when the conversation is a staff member's conversation with the assistant in the internal staff inbox" do
+      let(:staff_inbox) { create(:channel_api, account: account, webhook_url: nil, additional_attributes: { 'ai_brain_staff_inbox' => true }).inbox }
+      let(:other_agent) { create(:user, account: account, role: :agent) }
+      let!(:primary_actor) do
+        create(:conversation, account: account, inbox: staff_inbox,
+                              additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => user.id })
+      end
+
+      before do
+        create(:inbox_member, user: user, inbox: staff_inbox)
+        create(:inbox_member, user: other_agent, inbox: staff_inbox)
+      end
+
+      it 'notifies the person of a new message, and no other agent of the inbox' do
+        message = create(:message, account: account, inbox: staff_inbox, conversation: primary_actor, message_type: :outgoing)
+
+        expect do
+          [user, other_agent].each do |recipient|
+            described_class.new(notification_type: 'assigned_conversation_new_message', user: recipient, account: account,
+                                primary_actor: primary_actor, secondary_actor: message).perform
+          end
+        end.to change { user.notifications.count }.by(1).and(not_change { other_agent.notifications.count })
+      end
+    end
   end
 end

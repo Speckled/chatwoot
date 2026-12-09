@@ -823,5 +823,30 @@ describe SearchService do
       expect(result[:conversations].map(&:id)).to include(staff_conversation.id)
       expect(result[:messages].map(&:id)).to include(staff_message.id)
     end
+
+    context 'with conversations with the assistant in the internal staff inbox' do
+      let(:staff_inbox) do
+        create(:channel_api, account: account, webhook_url: nil, additional_attributes: { 'ai_brain_staff_inbox' => true }).inbox
+      end
+
+      before { create(:inbox_member, user: user, inbox: staff_inbox) }
+
+      it "finds an agent's own conversation and its messages, and nobody else's" do
+        other_agent = create(:user, account: account, role: :agent)
+        own = create(:conversation, contact: harry, account: account, inbox: staff_inbox,
+                                    additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => user.id })
+        others = create(:conversation, contact: harry, account: account, inbox: staff_inbox,
+                                       additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => other_agent.id })
+        own_message = create(:message, account: account, inbox: staff_inbox, conversation: own, content: 'Potter, seu lembrete')
+        others_message = create(:message, account: account, inbox: staff_inbox, conversation: others, content: 'Potter, outro lembrete')
+
+        result = described_class.new(current_user: user, current_account: account, params: params, search_type: 'all').perform
+
+        expect(result[:conversations].map(&:id)).to include(own.id)
+        expect(result[:conversations].map(&:id)).not_to include(others.id, staff_conversation.id)
+        expect(result[:messages].map(&:id)).to include(own_message.id)
+        expect(result[:messages].map(&:id)).not_to include(others_message.id, staff_message.id)
+      end
+    end
   end
 end
