@@ -62,6 +62,8 @@ en:
       owner_assistant_inbox: "Only a WhatsApp inbox the AI Brain is active on can send the admin assistant's alerts."
     owner:
       unavailable: "Sorry, I can't handle your message right now. Please try again in a few minutes."
+    staff_inbox:
+      name: "%{assistant} · Team"
   hello: 'Hello world'
   inbox:
     reauthorization:

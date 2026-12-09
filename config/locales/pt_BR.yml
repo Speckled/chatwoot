@@ -38,6 +38,8 @@ pt_BR:
       owner_assistant_inbox: "Só uma caixa do WhatsApp com o AI Brain ativo pode enviar os avisos do assistente administrativo."
     owner:
       unavailable: "Desculpe, não consegui atender sua mensagem agora. Tente de novo em alguns minutos."
+    staff_inbox:
+      name: "%{assistant} · Equipe"
   hello: 'Olá, mundo'
   inbox:
     reauthorization:

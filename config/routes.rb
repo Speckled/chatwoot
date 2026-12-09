@@ -63,6 +63,7 @@ Rails.application.routes.draw do
       put 'apps/:app_id/accounts/:account_id/assistants/:user_id', to: 'apps/staff#upsert_assistant'
       delete 'apps/:app_id/accounts/:account_id/assistants/:user_id', to: 'apps/staff#destroy_assistant'
       put 'apps/:app_id/accounts/:account_id/assistant_bot', to: 'apps/staff#rename_bot'
+      post 'apps/:app_id/accounts/:account_id/staff_inbox/messages', to: 'apps/staff_inbox_messages#create'
 
       # ----------------------------------
       # start of account scoped api routes
