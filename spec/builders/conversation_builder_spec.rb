@@ -20,6 +20,15 @@ describe ConversationBuilder do
       expect(conversation.contact_inbox_id).to eq(contact_sms_inbox.id)
     end
 
+    it 'drops the AI Brain keys a client sends in the additional attributes' do
+      params = ActionController::Parameters.new(additional_attributes: { 'ai_brain_audience' => 'staff', 'ai_brain_staff_user_id' => 7,
+                                                                         'browser' => 'Firefox' })
+
+      conversation = described_class.new(contact_inbox: contact_api_inbox, params: params).perform
+
+      expect(conversation.additional_attributes).to eq('browser' => 'Firefox')
+    end
+
     it 'creates api conversation' do
       conversation = described_class.new(
         contact_inbox: contact_api_inbox,

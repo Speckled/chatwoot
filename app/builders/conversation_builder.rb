@@ -18,7 +18,6 @@ class ConversationBuilder
   end
 
   def conversation_params
-    additional_attributes = params[:additional_attributes]&.permit! || {}
     custom_attributes = params[:custom_attributes]&.permit! || {}
     status = params[:status].present? ? { status: params[:status] } : {}
 
@@ -30,11 +29,16 @@ class ConversationBuilder
       inbox_id: @contact_inbox.inbox_id,
       contact_id: @contact_inbox.contact_id,
       contact_inbox_id: @contact_inbox.id,
-      additional_attributes: additional_attributes,
+      additional_attributes: client_additional_attributes,
       custom_attributes: custom_attributes,
       snoozed_until: params[:snoozed_until],
       assignee_id: params[:assignee_id],
       team_id: params[:team_id]
     }.merge(status)
+  end
+
+  # AI Brain's keys decide who sees a conversation and whose it is; only AI Brain sets them, never a client.
+  def client_additional_attributes
+    (params[:additional_attributes]&.permit! || {}).to_h.reject { |key, _| key.to_s.start_with?('ai_brain_') }
   end
 end
