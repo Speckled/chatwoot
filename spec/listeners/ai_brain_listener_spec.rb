@@ -86,6 +86,26 @@ describe AiBrainListener do
     end
   end
 
+  it 'hands what a staff member writes in their conversation of the internal staff inbox to the staff agent, and nothing else there' do
+    agent = create(:user, account: account, role: :agent)
+    own = AiBrain::StaffInbox.new(account).post(agent, 'Lembrete', SecureRandom.uuid)[1]
+    written = create(:message, account: account, inbox: own.inbox, conversation: own, message_type: :outgoing, sender: agent, content: 'oi')
+    by_admin = create(:message, account: account, inbox: own.inbox, conversation: own, message_type: :outgoing,
+                                sender: create(:user, account: account, role: :administrator), content: 'oi')
+    allow(AiBrain::StaffInboxJob).to receive(:perform_later)
+    allow(AiBrain::StaffConversationJob).to receive(:perform_later)
+    allow(AiBrain::ResponseJob).to receive(:perform_later)
+
+    [written, by_admin, own.messages.first].each do |message|
+      listener.message_created(Events::Base.new(:'message.created', Time.zone.now, message: message))
+    end
+
+    expect(AiBrain::StaffInboxJob).to have_received(:perform_later).with(written.id).once
+    expect(AiBrain::StaffInboxJob).to have_received(:perform_later).once
+    expect(AiBrain::StaffConversationJob).not_to have_received(:perform_later)
+    expect(AiBrain::ResponseJob).not_to have_received(:perform_later)
+  end
+
   it 'leaves the AI session alone when an administrator opens or resolves a staff conversation' do
     staff = create(:conversation, account: account, inbox: inbox, additional_attributes: { 'ai_brain_audience' => 'staff' })
     staff.open!

@@ -17,6 +17,13 @@ class AiBrainOwner < ApplicationRecord
     owner if owner&.administrator?
   end
 
+  # The backend answers one message per key at a time. A user who talks to the assistant from the dashboard drawer or the
+  # internal staff inbox shares their WhatsApp number's key when they have one, so a message from the phone and one from
+  # the app never run together.
+  def self.turn_key(account, user)
+    account.ai_brain_owners.find_by(user: user)&.phone_number || "dashboard-user-#{user.id}"
+  end
+
   # E.164 after the country fixes WhatsApp ingest applies, e.g. adding the Brazilian mobile 9.
   def self.canonical_phone_number(number)
     digits = number.to_s.delete('^0-9')

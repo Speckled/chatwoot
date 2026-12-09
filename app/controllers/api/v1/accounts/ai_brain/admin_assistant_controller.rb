@@ -19,17 +19,9 @@ class Api::V1::Accounts::AiBrain::AdminAssistantController < Api::V1::Accounts::
 
     request_id = SecureRandom.uuid
     AiBrain::AdminAssistantJob.perform_later(Current.user.id, request_id,
-                                             { ownerUserId: Current.user.id, phoneNumber: concurrency_phone, text: text,
-                                               whatsAppMessageId: "dashboard-#{request_id}", messageType: 'text',
+                                             { ownerUserId: Current.user.id, phoneNumber: AiBrainOwner.turn_key(Current.account, Current.user),
+                                               text: text, whatsAppMessageId: "dashboard-#{request_id}", messageType: 'text',
                                                channel: 'dashboard' })
     render json: { requestId: request_id }, status: :accepted
-  end
-
-  private
-
-  # The backend answers one message per number at a time; the WhatsApp number when the user has one, so a message from
-  # the phone and one from the drawer never run together.
-  def concurrency_phone
-    Current.account.ai_brain_owners.find_by(user: Current.user)&.phone_number || "dashboard-user-#{Current.user.id}"
   end
 end
